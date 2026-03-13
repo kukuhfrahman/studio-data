@@ -66,6 +66,47 @@ docker compose down
 docker compose down -v
 ```
 
+## Results
+
+| Feature | Works? | Notes |
+|---------|--------|-------|
+| Scheduled report to Slack | ✅ | Sends chart screenshots on a cron schedule |
+| Threshold alert to Slack | ✅ | Fires when a metric crosses a set value |
+| Dashboard pulse | ✅ | Multi-card summary sent as a Slack message |
+| Custom bot formatting | ⚠️ | Limited — Metabase controls the message template |
+
 ## Learnings
 
 _To be filled in as the experiment progresses._
+
+## Troubleshooting
+
+| Symptom | Likely Cause | Fix |
+|---------|-------------|-----|
+| Metabase stuck on loading screen | Container still initializing | Wait ~2 min; watch logs with `docker logs -f metabase_app` |
+| Slack token not accepted | Wrong scope or token type | Ensure you copied the **Bot** token, not the User token |
+| Bot can't post to channel | Bot not invited | Run `/invite @your-bot-name` inside the channel |
+| Charts not rendering in Slack | Chromium headless issue | Check Metabase logs; may need to increase Docker memory to ≥2 GB |
+| Alerts never fire | Question result is 0 rows | Alerts only trigger on non-empty results by default |
+
+## Limitations & Trade-offs
+
+- **No custom message formatting** — Metabase owns the Slack message template; you can't inject custom text or thread replies without additional tooling.
+- **Screenshot-only exports** — Scheduled reports send PNG screenshots, not raw data. Downstream consumers can't query the numbers.
+- **Metabase OSS alert cadence** — Free tier only supports daily/weekly/monthly schedules. Real-time streaming alerts require Metabase Pro or a separate pipeline.
+- **Single workspace only** — One Slack token per Metabase instance; cross-workspace routing isn't supported out of the box.
+- **Local-only setup** — Docker Compose stack runs on localhost. Sharing with teammates requires a tunnel (e.g., ngrok) or cloud deployment.
+
+## Possible Extensions
+
+- **Experiment 02 bridge** — Feed Metabase query results into the AI SQL Assistant to auto-generate plain-English summaries alongside the chart.
+- **Webhook-based alerts** — Replace Metabase's built-in alerts with a Python listener on Metabase's audit log to get more control over routing and formatting.
+- **Cloud deployment** — Move the Docker Compose stack to a small VPS (e.g., DigitalOcean Droplet) so the reports run without a local machine being on.
+- **Multi-channel routing** — Write a thin Slack bot layer that reads alert metadata and routes to different channels based on metric type (e.g., #revenue vs #ops).
+- **Data freshness check** — Add a simple Python script that queries PostgreSQL and posts a daily "data is stale/fresh" message to Slack before the scheduled report fires.
+
+## Resources
+
+- [Metabase Slack Integration docs](https://www.metabase.com/docs/latest/configuring-metabase/slack)
+- [Slack Bot Token setup](https://api.slack.com/authentication/token-types#bot)
+- [Metabase Docker guide](https://www.metabase.com/docs/latest/installation-and-operation/running-metabase-on-docker)
